@@ -339,25 +339,36 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 <div class="page" id="tab-goals">
   <div class="section-title" style="margin-top:0">Investment goal</div>
   <div class="form-group">
+    <label class="form-label">ARS/USD exchange rate <span style="color:var(--text3);font-weight:400">(dólar blue)</span></label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="input-wrap" style="flex:1">
+        <span class="input-prefix">$</span>
+        <input type="number" id="fx-rate" class="form-input has-prefix" value="1300" min="1" oninput="updateFXRate(this.value);calcGoal()">
+      </div>
+      <button class="lookup-btn" id="fx-fetch-btn" onclick="fetchBlueRate()" style="white-space:nowrap">⟳ Auto</button>
+    </div>
+    <p style="font-size:11px;margin-top:6px" id="fx-status" class="price-result">Tap ⟳ Auto to fetch today's blue dollar rate.</p>
+  </div>
+  <div class="form-group">
     <label class="form-label">Target amount (USD)</label>
     <div class="input-wrap">
       <span class="input-prefix">U$S</span>
-      <input type="number" id="goal-amount" class="form-input has-prefix" placeholder="50,000" min="0" oninput="calcGoal()">
+      <input type="number" id="goal-amount" class="form-input has-prefix" placeholder="50,000" min="0" oninput="saveGoalSettings();calcGoal()">
     </div>
   </div>
   <div class="form-group">
     <label class="form-label">Time horizon — <span id="years-label" style="color:var(--accent)">5 years</span></label>
-    <input type="range" id="goal-years" min="1" max="30" value="5" step="1" oninput="updateYearsLabel();calcGoal()" style="margin-top:6px">
+    <input type="range" id="goal-years" min="1" max="30" value="5" step="1" oninput="updateYearsLabel();saveGoalSettings();calcGoal()" style="margin-top:6px">
     <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:4px"><span>1 yr</span><span>10</span><span>20</span><span>30 yrs</span></div>
   </div>
   <div class="form-group">
     <label class="form-label">Expected annual return — <span id="rate-label" style="color:var(--accent)">7%</span></label>
-    <input type="range" id="goal-rate" min="1" max="25" value="7" step="0.5" oninput="updateRateLabel();calcGoal()" style="margin-top:6px">
+    <input type="range" id="goal-rate" min="1" max="25" value="7" step="0.5" oninput="updateRateLabel();saveGoalSettings();calcGoal()" style="margin-top:6px">
     <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:4px"><span>1%</span><span>~4% conservative</span><span>20%+ aggressive</span></div>
   </div>
   <div class="form-group">
     <label class="form-label">Contribution frequency</label>
-    <select class="form-select" id="goal-freq" onchange="calcGoal()">
+    <select class="form-select" id="goal-freq" onchange="saveGoalSettings();calcGoal()">
       <option value="12">Monthly</option>
       <option value="4">Quarterly</option>
       <option value="1">Yearly</option>
@@ -416,7 +427,8 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 /* ═══════════════════════════════════════════
    DATA & STORAGE
 ═══════════════════════════════════════════ */
-const USD_ARS = 1200;
+const USD_ARS_DEFAULT = 1300;
+let USD_ARS = parseFloat(localStorage.getItem('usd_ars') || USD_ARS_DEFAULT);
 const STORAGE_KEY = 'portfolio_v3';
 
 // live = true  → price auto-fetched from Yahoo Finance
@@ -929,6 +941,104 @@ function updateYearsLabel() {
 function updateRateLabel() {
   document.getElementById('rate-label').textContent = parseFloat(document.getElementById('goal-rate').value).toFixed(1)+'%';
 }
+function saveGoalSettings() {
+  const s = {
+    amount: document.getElementById('goal-amount').value,
+    years:  document.getElementById('goal-years').value,
+    rate:   document.getElementById('goal-rate').value,
+    freq:   document.getElementById('goal-freq').value,
+  };
+  localStorage.setItem('goal_settings', JSON.stringify(s));
+}
+
+function restoreGoalSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem('goal_settings'));
+    if (!s) return;
+    if (s.amount) document.getElementById('goal-amount').value = s.amount;
+    if (s.years)  { document.getElementById('goal-years').value = s.years; updateYearsLabel(); }
+    if (s.rate)   { document.getElementById('goal-rate').value  = s.rate;  updateRateLabel(); }
+    if (s.freq)   document.getElementById('goal-freq').value  = s.freq;
+    calcGoal();
+  } catch(e) {}
+}
+
+async function fetchBlueRate() {
+  const btn = document.getElementById('fx-fetch-btn');
+  const status = document.getElementById('fx-status');
+  btn.textContent = '⟳ …';
+  btn.disabled = true;
+  status.textContent = 'Fetching blue dollar rate…';
+  status.className = 'price-result';
+
+  // Try multiple Argentine blue dollar sources
+  async function tryDolarapi() {
+    const res = await fetch('https://dolarapi.com/v1/dolares/blue', { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) throw new Error('dolarapi failed');
+    const d = await res.json();
+    if (!d.venta) throw new Error('no rate');
+    return { rate: d.venta, source: 'dolarapi.com', compra: d.compra, venta: d.venta };
+  }
+
+  async function tryBluelytics() {
+    const res = await fetch('https://api.bluelytics.com.ar/v2/latest', { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) throw new Error('bluelytics failed');
+    const d = await res.json();
+    if (!d.blue) throw new Error('no rate');
+    return { rate: d.blue.value_sell, source: 'bluelytics.com.ar', compra: d.blue.value_buy, venta: d.blue.value_sell };
+  }
+
+  async function tryDolaritoProxy() {
+    const url = 'https://dolarapi.com/v1/dolares/blue';
+    const res = await fetch('https://corsproxy.io/?' + encodeURIComponent(url), { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) throw new Error('proxy failed');
+    const d = await res.json();
+    if (!d.venta) throw new Error('no rate');
+    return { rate: d.venta, source: 'dolarapi (proxy)', compra: d.compra, venta: d.venta };
+  }
+
+  async function tryBluelyticsProxy() {
+    const url = 'https://api.bluelytics.com.ar/v2/latest';
+    const res = await fetch('https://corsproxy.io/?' + encodeURIComponent(url), { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) throw new Error('proxy failed');
+    const d = await res.json();
+    if (!d.blue) throw new Error('no rate');
+    return { rate: d.blue.value_sell, source: 'bluelytics (proxy)', compra: d.blue.value_buy, venta: d.blue.value_sell };
+  }
+
+  const sources = [tryDolarapi, tryBluelytics, tryDolaritoProxy, tryBluelyticsProxy];
+  let result = null;
+  for (const src of sources) {
+    try { result = await src(); break; } catch(e) {}
+  }
+
+  btn.textContent = '⟳ Auto';
+  btn.disabled = false;
+
+  if (result) {
+    document.getElementById('fx-rate').value = Math.round(result.rate);
+    updateFXRate(result.rate);
+    calcGoal();
+    const now = new Date().toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
+    status.textContent = '✓ ' + result.source + ' — compra $' + result.compra + ' / venta $' + result.venta + ' · ' + now;
+    status.className = 'price-result ok';
+    localStorage.setItem('fx_last_fetch', now);
+    localStorage.setItem('fx_source', result.source);
+  } else {
+    status.textContent = 'Could not fetch rate. Enter manually above.';
+    status.className = 'price-result err';
+  }
+}
+
+function updateFXRate(val) {
+  const v = parseFloat(val);
+  if (v > 0) {
+    USD_ARS = v;
+    localStorage.setItem('usd_ars', v);
+    renderSummary();
+  }
+}
+
 function calcGoal() {
   try { _calcGoal(); } catch(e) {
     document.getElementById('goal-result').innerHTML =
@@ -1053,6 +1163,18 @@ function showToast(msg, type='') {
 renderAll();
 updateYearsLabel();
 updateRateLabel();
+// Restore saved FX rate
+const savedFX = localStorage.getItem('usd_ars');
+if (savedFX) { const el = document.getElementById('fx-rate'); if(el) el.value = savedFX; }
+restoreGoalSettings();
+// Auto-fetch blue rate on load (silently)
+setTimeout(() => {
+  const lastFetch = localStorage.getItem('fx_last_fetch');
+  const src = localStorage.getItem('fx_source') || '';
+  const statusEl = document.getElementById('fx-status');
+  if (lastFetch && statusEl) statusEl.textContent = 'Last fetched ' + lastFetch + ' (' + src + '). Tap ⟳ Auto to refresh.';
+  fetchBlueRate();
+}, 1000);
 </script>
 </body>
 </html>
