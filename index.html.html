@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f0f0f">
+<meta name="apple-mobile-web-app-title" content="Portfolio">
+<title>Portfolio Advisor</title>
+<script>
+// Generate icon as canvas data URL and inject as apple-touch-icon + favicon
+(function(){
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 180;
+    const ctx = c.getContext('2d');
+    // Background
+    const r = 38;
+    ctx.beginPath();
+    ctx.moveTo(r,0); ctx.lineTo(180-r,0);
+    ctx.quadraticCurveTo(180,0,180,r);
+    ctx.lineTo(180,180-r); ctx.quadraticCurveTo(180,180,180-r,180);
+    ctx.lineTo(r,180); ctx.quadraticCurveTo(0,180,0,180-r);
+    ctx.lineTo(0,r); ctx.quadraticCurveTo(0,0,r,0);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0,0,180,180);
+    grad.addColorStop(0,'#1a0a2e');
+    grad.addColorStop(1,'#0f0f1a');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Grid lines (subtle)
+    ctx.strokeStyle = 'rgba(167,139,250,0.12)';
+    ctx.lineWidth = 1;
+    for(let i=1;i<4;i++){
+      ctx.beginPath(); ctx.moveTo(0,i*45); ctx.lineTo(180,i*45); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i*45,0); ctx.lineTo(i*45,180); ctx.stroke();
+    }
+
+    // Bar chart bars
+    const bars = [
+      {x:22, h:52, color:'#7c3aed'},
+      {x:52, h:80, color:'#a78bfa'},
+      {x:82, h:60, color:'#8b5cf6'},
+    ];
+    bars.forEach(b => {
+      const grad2 = ctx.createLinearGradient(0, 130-b.h, 0, 130);
+      grad2.addColorStop(0, b.color);
+      grad2.addColorStop(1, b.color+'88');
+      ctx.fillStyle = grad2;
+      const rr = 5;
+      const x=b.x, y=130-b.h, w=22, h=b.h;
+      ctx.beginPath();
+      ctx.moveTo(x+rr,y); ctx.lineTo(x+w-rr,y);
+      ctx.quadraticCurveTo(x+w,y,x+w,y+rr);
+      ctx.lineTo(x+w,y+h); ctx.lineTo(x,y+h); ctx.lineTo(x,y+rr);
+      ctx.quadraticCurveTo(x,y,x+rr,y);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Trend line (upward)
+    ctx.beginPath();
+    ctx.moveTo(18, 148);
+    ctx.lineTo(52, 118);
+    ctx.lineTo(88, 128);
+    ctx.lineTo(122, 95);
+    ctx.lineTo(158, 62);
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Glow dot at end of line
+    ctx.beginPath();
+    ctx.arc(158, 62, 6, 0, Math.PI*2);
+    ctx.fillStyle = '#4ade80';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(158, 62, 10, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(74,222,128,0.25)';
+    ctx.fill();
+
+    // Dollar sign
+    ctx.font = 'bold 28px -apple-system, sans-serif';
+    ctx.fillStyle = 'rgba(167,139,250,0.9)';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText('$', 168, 12);
+
+    const dataURL = c.toDataURL('image/png');
+
+    // Apple touch icon
+    const l1 = document.createElement('link');
+    l1.rel = 'apple-touch-icon'; l1.href = dataURL;
+    document.head.appendChild(l1);
+
+    // Favicon
+    const l2 = document.createElement('link');
+    l2.rel = 'icon'; l2.type = 'image/png'; l2.href = dataURL;
+    document.head.appendChild(l2);
+  } catch(e) {}
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #222;
+  --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.14);
+  --text: #f0f0f0; --text2: #888; --text3: #555;
+  --green: #4ade80; --green-dim: rgba(74,222,128,0.12);
+  --red: #f87171;   --red-dim: rgba(248,113,113,0.12);
+  --amber: #fbbf24; --amber-dim: rgba(251,191,36,0.12);
+  --blue: #60a5fa;  --blue-dim: rgba(96,165,250,0.12);
+  --accent: #a78bfa;--accent-dim: rgba(167,139,250,0.12);
+  --radius: 12px; --radius-sm: 8px;
+}
+html { background: var(--bg); }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100dvh; padding-bottom: calc(env(safe-area-inset-bottom) + 20px); }
+
+/* NAV */
+.nav { position: sticky; top: 0; z-index: 100; background: rgba(15,15,15,0.93); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 0.5px solid var(--border); padding: 14px 16px 12px; display: flex; align-items: center; gap: 10px; }
+.nav-title { font-size: 16px; font-weight: 600; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.nav-total { font-size: 11px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; }
+.sync-btn { background: none; border: 0.5px solid var(--border2); border-radius: 8px; color: var(--text2); font-size: 11px; padding: 5px 10px; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: color .15s, border-color .15s; }
+.sync-btn:hover { color: var(--accent); border-color: var(--accent); }
+.sync-btn.spinning { color: var(--accent); }
+.spin { display: inline-block; }
+.spinning .spin { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* TABS */
+.tabs { display: flex; border-bottom: 0.5px solid var(--border); background: var(--bg); position: sticky; top: 53px; z-index: 90; }
+.tab { flex: 1; padding: 12px 4px; text-align: center; font-size: 11px; font-weight: 500; color: var(--text2); border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* PAGES */
+.page { display: none; padding: 16px; }
+.page.active { display: block; }
+
+/* SUMMARY */
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.stat-label { font-size: 11px; color: var(--text2); margin-bottom: 6px; letter-spacing: .02em; }
+.stat-val { font-size: 17px; font-weight: 600; color: var(--text); font-family: 'IBM Plex Mono', monospace; }
+.stat-val.usd { color: var(--blue); }
+.stat-val.pos { color: var(--green); }
+.stat-val.neg { color: var(--red); }
+
+/* SECTION TITLE */
+.section-title { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; margin-top: 20px; padding-bottom: 6px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.section-title:first-child { margin-top: 0; }
+.section-add { font-size: 12px; color: var(--accent); background: none; border: none; cursor: pointer; padding: 2px 4px; border-radius: 4px; font-weight: 500; }
+
+/* HOLDING CARDS */
+.holding-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; cursor: pointer; transition: border-color .15s; position: relative; }
+.holding-card:active { background: var(--surface2); }
+.holding-card.loss { border-left: 2px solid var(--red); }
+.holding-card.gain { border-left: 2px solid var(--green); }
+.holding-ticker { font-size: 14px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+.holding-name { font-size: 12px; color: var(--text2); margin-top: 2px; line-height: 1.4; }
+.holding-meta { font-size: 11px; color: var(--text3); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse-dot 2s infinite; }
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.3} }
+.manual-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); display: inline-block; }
+.holding-right { text-align: right; }
+.holding-amount { font-size: 13px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+.return-badge { display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; font-family: 'IBM Plex Mono', monospace; }
+.return-badge.pos { background: var(--green-dim); color: var(--green); }
+.return-badge.neg { background: var(--red-dim); color: var(--red); }
+.currency-pill { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--blue-dim); color: var(--blue); font-weight: 500; margin-left: 4px; }
+.edit-hint { font-size: 10px; color: var(--text3); margin-top: 5px; }
+.loading-shimmer { height: 13px; width: 70px; background: var(--surface2); border-radius: 4px; animation: shimmer 1.2s infinite; }
+@keyframes shimmer { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+/* ALLOCATION BARS */
+.alloc-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.alloc-label { font-size: 12px; color: var(--text2); width: 70px; flex-shrink: 0; }
+.alloc-bar-wrap { flex: 1; background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden; }
+.alloc-bar { height: 100%; border-radius: 4px; transition: width .6s ease; }
+.alloc-pct { font-size: 12px; font-weight: 500; width: 34px; text-align: right; font-family: 'IBM Plex Mono', monospace; }
+
+/* OVERLAY + DRAWER */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 200; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.overlay.show { opacity: 1; pointer-events: all; }
+.drawer { position: fixed; bottom: 0; left: 0; right: 0; background: #1c1c1e; border-radius: 20px 20px 0 0; border-top: 0.5px solid var(--border2); padding: 0 16px calc(env(safe-area-inset-bottom) + 28px); z-index: 201; transform: translateY(100%); transition: transform .3s cubic-bezier(.32,.72,0,1); max-height: 92dvh; overflow-y: auto; }
+.drawer.show { transform: translateY(0); }
+.drawer-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 12px auto 20px; }
+.drawer-title { font-size: 17px; font-weight: 600; margin-bottom: 18px; }
+.drawer-ticker { font-family: 'IBM Plex Mono', monospace; color: var(--accent); }
+
+/* FORM */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: block; }
+.form-input, .form-select, .form-textarea {
+  width: 100%; background: var(--surface2); border: 0.5px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 11px 12px; font-size: 14px; color: var(--text);
+  font-family: 'Inter', sans-serif; -webkit-appearance: none; appearance: none;
+}
+.form-input { font-family: 'IBM Plex Mono', monospace; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--accent); }
+.form-textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+.input-wrap { position: relative; }
+.input-prefix { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text2); font-size: 12px; font-family: 'IBM Plex Mono', monospace; pointer-events: none; }
+.has-prefix { padding-left: 40px !important; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* PRICE LOOKUP */
+.lookup-row { display: flex; gap: 8px; align-items: flex-end; }
+.lookup-row .form-input { flex: 1; }
+.lookup-btn { background: var(--accent-dim); border: 0.5px solid var(--accent); color: var(--accent); border-radius: var(--radius-sm); padding: 11px 14px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.lookup-btn:active { opacity: .8; }
+.price-result { font-size: 12px; color: var(--text2); margin-top: 6px; min-height: 18px; }
+.price-result.ok { color: var(--green); }
+.price-result.err { color: var(--red); }
+
+/* PURCHASE LOG */
+.purchase-log-title { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; padding-top: 4px; }
+.purchase-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 0.5px solid var(--border); }
+.purchase-row:last-child { border-bottom: none; }
+.purchase-date { font-size: 11px; color: var(--text3); }
+.purchase-detail { font-size: 12px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; margin-top: 2px; }
+.purchase-val { font-size: 13px; font-weight: 500; font-family: 'IBM Plex Mono', monospace; }
+.del-btn { background: none; border: none; color: var(--text3); cursor: pointer; padding: 6px; font-size: 15px; margin-left: 6px; line-height: 1; }
+.del-btn:active { color: var(--red); }
+
+/* BUTTONS */
+.primary-btn { width: 100%; background: var(--accent); color: #0f0f0f; border: none; border-radius: var(--radius); padding: 15px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: opacity .15s, transform .1s; }
+.primary-btn:active { transform: scale(.98); opacity: .9; }
+.primary-btn:disabled { opacity: .35; cursor: not-allowed; }
+.secondary-btn { width: 100%; background: none; color: var(--text2); border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 13px; font-size: 14px; font-weight: 500; cursor: pointer; margin-top: 8px; }
+.secondary-btn:active { background: var(--surface2); }
+.danger-btn { width: 100%; background: none; color: var(--red); border: 0.5px solid rgba(248,113,113,.3); border-radius: var(--radius); padding: 13px; font-size: 14px; cursor: pointer; margin-top: 8px; }
+.danger-btn:active { background: var(--red-dim); }
+.divider { height: 0.5px; background: var(--border); margin: 20px 0; }
+
+/* RANGE */
+input[type=range] { -webkit-appearance: none; appearance: none; height: 4px; background: var(--surface2); border-radius: 2px; outline: none; width: 100%; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); cursor: pointer; }
+input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); cursor: pointer; }
+
+/* GOAL CARDS */
+.goal-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; }
+.goal-card.highlight { border-color: var(--accent); background: var(--accent-dim); }
+.goal-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 8px; }
+.goal-row:last-child { margin-bottom: 0; }
+.goal-row-label { font-size: 12px; color: var(--text2); flex: 1; }
+.goal-row-val { font-size: 15px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; white-space: nowrap; }
+.goal-row-val.accent { color: var(--accent); font-size: 20px; }
+.goal-row-val.green { color: var(--green); }
+.goal-row-val.blue { color: var(--blue); }
+.progress-wrap { background: var(--surface2); border-radius: 6px; height: 10px; overflow: hidden; margin: 8px 0 4px; }
+.progress-bar { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--blue)); transition: width .5s ease; }
+
+/* OUTPUT */
+.output-box { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px; min-height: 120px; }
+.output-empty { text-align: center; padding: 32px 16px; color: var(--text3); font-size: 13px; line-height: 1.6; }
+.output-empty .icon { font-size: 28px; margin-bottom: 8px; }
+.output-text { font-size: 14px; color: var(--text); line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+.thinking { display: flex; align-items: center; gap: 10px; color: var(--text2); font-size: 13px; padding: 16px 0; }
+.dots { display: flex; gap: 4px; }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: blink 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: .2s; }
+.dot:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+
+/* LAST SYNC */
+.sync-status { font-size: 11px; color: var(--text3); text-align: center; margin: 12px 0 0; }
+
+/* DISCLAIMER */
+.disclaimer { font-size: 11px; color: var(--text3); line-height: 1.6; margin-top: 16px; padding: 12px; border: 0.5px solid var(--border); border-radius: var(--radius-sm); }
+
+/* TOAST */
+.toast { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 20px); left: 50%; transform: translateX(-50%) translateY(20px); background: var(--surface); border: 0.5px solid var(--border2); color: var(--text); font-size: 13px; font-weight: 500; padding: 10px 18px; border-radius: 20px; opacity: 0; transition: opacity .2s, transform .2s; z-index: 400; pointer-events: none; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.ok { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+.toast.err { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <span style="font-size:20px">📈</span>
+  <span class="nav-title">Portfolio</span>
+  <div class="nav-right">
+    <span class="nav-total" id="nav-total">—</span>
+    <button class="sync-btn" id="sync-btn" onclick="syncAllPrices()">
+      <span class="spin">⟳</span> Sync prices
+    </button>
+  </div>
+</nav>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('portfolio')">Holdings</button>
+  <button class="tab" onclick="showTab('goals')">Goals</button>
+  <button class="tab" onclick="showTab('analyze')">Analyze</button>
+  <button class="tab" onclick="showTab('results')">Results</button>
+</div>
+
+<!-- PORTFOLIO TAB -->
+<div class="page active" id="tab-portfolio">
+  <div class="summary-grid" id="summary-grid"></div>
+
+  <div style="margin-bottom:20px">
+    <div class="section-title" style="margin-top:0">Allocation</div>
+    <div id="alloc-bars"></div>
+  </div>
+
+  <div class="section-title">
+    <span>CEDEARs</span>
+    <button class="section-add" onclick="openAddDrawer('cedears')">+ New</button>
+  </div>
+  <div id="group-cedears"></div>
+
+  <div class="section-title">
+    <span>Bonos</span>
+    <button class="section-add" onclick="openAddDrawer('bonos')">+ New</button>
+  </div>
+  <div id="group-bonos"></div>
+
+  <div class="section-title">
+    <span>Obligaciones negociables</span>
+    <button class="section-add" onclick="openAddDrawer('ons')">+ New</button>
+  </div>
+  <div id="group-ons"></div>
+
+  <p class="sync-status" id="last-sync-label"></p>
+  <p style="font-size:11px;color:var(--text3);text-align:center;margin-top:8px">
+    <span class="live-dot"></span> Live price &nbsp; <span class="manual-dot"></span> Manual
+  </p>
+</div>
+
+<!-- GOALS TAB -->
+<div class="page" id="tab-goals">
+  <div class="section-title" style="margin-top:0">Investment goal</div>
+  <div class="form-group">
+    <label class="form-label">Target amount (USD)</label>
+    <div class="input-wrap">
+      <span class="input-prefix">U$S</span>
+      <input type="number" id="goal-amount" class="form-input has-prefix" placeholder="50,000" min="0" oninput="calcGoal()">
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Time horizon — <span id="years-label" style="color:var(--accent)">5 years</span></label>
+    <input type="range" id="goal-years" min="1" max="30" value="5" step="1" oninput="updateYearsLabel();calcGoal()" style="margin-top:6px">
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:4px"><span>1 yr</span><span>10</span><span>20</span><span>30 yrs</span></div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Expected annual return — <span id="rate-label" style="color:var(--accent)">7%</span></label>
+    <input type="range" id="goal-rate" min="1" max="25" value="7" step="0.5" oninput="updateRateLabel();calcGoal()" style="margin-top:6px">
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:4px"><span>1%</span><span>~4% conservative</span><span>20%+ aggressive</span></div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Contribution frequency</label>
+    <select class="form-select" id="goal-freq" onchange="calcGoal()">
+      <option value="12">Monthly</option>
+      <option value="4">Quarterly</option>
+      <option value="1">Yearly</option>
+    </select>
+  </div>
+  <div id="goal-result"></div>
+  <div id="goal-progress" style="margin-top:16px"></div>
+  <div class="disclaimer">Calculations assume a fixed annual return compounded at the chosen frequency. Real returns vary. Not financial advice.</div>
+</div>
+
+<!-- ANALYZE TAB -->
+<div class="page" id="tab-analyze">
+  <div class="section-title" style="margin-top:0">Investor profile</div>
+  <div class="form-group">
+    <label class="form-label">Risk tolerance</label>
+    <select class="form-select" id="risk">
+      <option value="conservative">Conservative</option>
+      <option value="moderate" selected>Moderate</option>
+      <option value="aggressive">Aggressive</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Investment horizon</label>
+    <select class="form-select" id="horizon">
+      <option value="short">Short term — less than 1 year</option>
+      <option value="medium" selected>Medium — 1 to 5 years</option>
+      <option value="long">Long term — 5+ years</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Goals or context (optional)</label>
+    <textarea class="form-textarea" id="goals">Argentine investor using CEDEARs, CER bonds, and USD corporate notes (ONs). Concerned about ARS devaluation and inflation. Mix of ARS and USD exposure.</textarea>
+  </div>
+  <button class="primary-btn" id="analyze-btn" onclick="analyze()">✦ Analyze my portfolio</button>
+  <div class="disclaimer">AI-generated analysis for informational purposes only. Not financial advice.</div>
+</div>
+
+<!-- RESULTS TAB -->
+<div class="page" id="tab-results">
+  <div class="output-box" id="output">
+    <div class="output-empty"><div class="icon">🔍</div>Run the analysis from the Analyze tab.</div>
+  </div>
+</div>
+
+<!-- DRAWER -->
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-title" id="drawer-title"></div>
+  <div id="drawer-content"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   DATA & STORAGE
+═══════════════════════════════════════════ */
+const USD_ARS = 1200;
+const STORAGE_KEY = 'portfolio_v3';
+
+// live = true  → price auto-fetched from Yahoo Finance
+// live = false → manual price only
+const DEFAULTS = {
+  cedears: [
+    { id:1, ticker:'BRKB', name:'Berkshire Hathaway', units:9,     costBasis:33540,  price:33540,  currency:'ARS', live:false, purchases:[] },
+    { id:2, ticker:'ILF',  name:'iShares Latin America 40 ETF', units:7, costBasis:8360, price:8360, currency:'ARS', live:false, purchases:[] },
+    { id:3, ticker:'V',    name:'Visa Inc.',          units:3,     costBasis:26980,  price:26980,  currency:'ARS', live:false, purchases:[] },
+    { id:4, ticker:'KO',   name:'Coca-Cola',          units:2,     costBasis:25260,  price:25260,  currency:'ARS', live:false, purchases:[] },
+    { id:5, ticker:'MSFT', name:'Microsoft',          units:14,    costBasis:20290,  price:20290,  currency:'ARS', live:false, purchases:[] },
+    { id:6, ticker:'SPY',  name:'S&P 500 ETF',        units:44,    costBasis:18380,  price:18380,  currency:'ARS', live:false, purchases:[] },
+  ],
+  bonos: [
+    { id:7, ticker:'TX26', name:'BONCER TX26 2% — vto. 09/11/2026', units:45092, costBasis:7.031, price:7.031, currency:'ARS', live:false, purchases:[] },
+  ],
+  ons: [
+    { id:8, ticker:'BF40O', name:'ON BBVA Argentina Cl.40 — vto. 27/08/2027', units:1200, costBasis:1.02, price:1.02, currency:'USD', live:false, purchases:[] },
+  ]
+};
+
+// Tickers that have a real USD symbol on Yahoo Finance for live pricing
+// Key = our ticker, value = Yahoo symbol
+const YAHOO_MAP = {
+  BRKB:'BRK-B', ILF:'ILF', V:'V', KO:'KO', MSFT:'MSFT', SPY:'SPY',
+  AAPL:'AAPL', GOOGL:'GOOGL', AMZN:'AMZN', TSLA:'TSLA', NVDA:'NVDA',
+  META:'META', NFLX:'NFLX', DIS:'DIS', WMT:'WMT', JPM:'JPM', GLD:'GLD',
+  QQQ:'QQQ', VTI:'VTI', EEM:'EEM', XLF:'XLF', XLE:'XLE'
+};
+
+let groups = load();
+let lastSync = localStorage.getItem('lastSync') || null;
+
+function load() {
+  try { const s = localStorage.getItem(STORAGE_KEY); if (s) return JSON.parse(s); } catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULTS));
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(groups)); } catch(e){}
+}
+function allItems() { return [...groups.cedears, ...groups.bonos, ...groups.ons]; }
+function toUSD(h) { return h.currency==='USD' ? h.amount() : h.amount() / USD_ARS; }
+
+// Amount = units × current price
+function amount(h) { return h.units * h.price; }
+// Return % vs cost basis
+function returnPct(h) {
+  const cost = h.units * h.costBasis;
+  if (!cost) return 0;
+  return (amount(h) - cost) / cost * 100;
+}
+
+/* ═══════════════════════════════════════════
+   LIVE PRICE SYNC — multiple sources with fallbacks
+═══════════════════════════════════════════ */
+async function fetchYahooPrice(ticker) {
+  const sym = (YAHOO_MAP[ticker.toUpperCase()] || ticker.toUpperCase());
+
+  async function trySource(url, parse) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const price = parse(data);
+    if (!price || isNaN(price)) throw new Error('no price in response');
+    return parseFloat(price);
+  }
+
+  const yUrl8  = `https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=1d`;
+  const yUrl7  = `https://query2.finance.yahoo.com/v7/finance/quote?symbols=${sym}`;
+  const parse8 = d => d?.chart?.result?.[0]?.meta?.regularMarketPrice;
+  const parse7 = d => d?.quoteResponse?.result?.[0]?.regularMarketPrice;
+
+  const sources = [
+    () => trySource(`https://corsproxy.io/?${encodeURIComponent(yUrl8)}`, parse8),
+    () => trySource(`https://corsproxy.io/?${encodeURIComponent(yUrl7)}`, parse7),
+    () => trySource(`https://api.allorigins.win/get?url=${encodeURIComponent(yUrl7)}`,
+                    d => parse7(JSON.parse(d.contents))),
+    () => trySource(`https://api.allorigins.win/get?url=${encodeURIComponent(yUrl8)}`,
+                    d => parse8(JSON.parse(d.contents))),
+    () => trySource(`https://thingproxy.freeboard.io/fetch/${yUrl8}`, parse8),
+  ];
+
+  let lastErr;
+  for (const src of sources) {
+    try { return await src(); } catch(e) { lastErr = e; }
+  }
+  throw new Error(`All sources failed for ${sym}`);
+}
+
+async function syncAllPrices() {
+  const btn = document.getElementById('sync-btn');
+  btn.classList.add('spinning');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin">⟳</span> Syncing…';
+
+  const liveItems = allItems().filter(h => h.live);
+  if (!liveItems.length) {
+    showToast('No live holdings — tap a card and enable live price first', 'err');
+    btn.classList.remove('spinning'); btn.disabled = false;
+    btn.innerHTML = '<span class="spin">⟳</span> Sync prices';
+    return;
+  }
+
+  let updated = 0;
+  const failed = [];
+
+  // Sequential fetch to avoid rate limiting
+  for (const h of liveItems) {
+    try {
+      const usdPrice = await fetchYahooPrice(h.ticker);
+      h.price = h.currency === 'ARS' ? usdPrice * USD_ARS : usdPrice;
+      updated++;
+    } catch(e) {
+      failed.push(h.ticker);
+    }
+  }
+
+  save();
+  lastSync = new Date().toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
+  localStorage.setItem('lastSync', lastSync);
+  renderAll();
+  btn.classList.remove('spinning'); btn.disabled = false;
+  btn.innerHTML = '<span class="spin">⟳</span> Sync prices';
+
+  if (updated > 0 && !failed.length) {
+    showToast(`✓ ${updated} price${updated>1?'s':''} updated`, 'ok');
+  } else if (updated > 0 && failed.length) {
+    showToast(`✓ ${updated} updated · ${failed.join(', ')} failed`, 'ok');
+  } else {
+    showToast('Could not fetch prices — check your internet connection', 'err');
+  }
+}
+
+async function lookupPrice(ticker, resultElId) {
+  const el = document.getElementById(resultElId);
+  el.textContent = 'Looking up…'; el.className = 'price-result';
+  try {
+    const p = await fetchYahooPrice(ticker);
+    el.textContent = `Current USD price: $${p.toFixed(2)}`;
+    el.className = 'price-result ok';
+    return p;
+  } catch(e) {
+    el.textContent = 'Not found on Yahoo Finance — enter price manually or disable live price.';
+    el.className = 'price-result err';
+    return null;
+  }
+}
+
+/* ═══════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════ */
+function fmtShort(n) {
+  if (n>=1e6) return '$'+(n/1e6).toFixed(2)+'M';
+  if (n>=1000) return '$'+(n/1000).toFixed(1)+'k';
+  return '$'+Math.round(n);
+}
+function fmtFull(n)   { return '$'+n.toLocaleString('es-AR',{maximumFractionDigits:0}); }
+function fmtUSD(n)    { return 'U$S '+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function today()      { return new Date().toISOString().split('T')[0]; }
+
+function renderSummary() {
+  const items = allItems();
+  const arsAmt = items.filter(h=>h.currency==='ARS').reduce((s,h)=>s+amount(h),0);
+  const usdAmt = items.filter(h=>h.currency==='USD').reduce((s,h)=>s+amount(h),0);
+  const equiv  = arsAmt + usdAmt*USD_ARS;
+  const totalCost = items.reduce((s,h)=>s+h.units*h.costBasis*(h.currency==='ARS'?1:USD_ARS),0);
+  const totalReturn = equiv - totalCost;
+  const retPct = totalCost ? totalReturn/totalCost*100 : 0;
+
+  document.getElementById('nav-total').textContent = fmtShort(equiv);
+
+  document.getElementById('summary-grid').innerHTML = `
+    <div class="stat-card"><div class="stat-label">ARS total</div><div class="stat-val">${fmtShort(arsAmt)}</div></div>
+    <div class="stat-card"><div class="stat-label">USD total</div><div class="stat-val usd">${fmtUSD(usdAmt)}</div></div>
+    <div class="stat-card"><div class="stat-label">Overall return</div><div class="stat-val ${retPct>=0?'pos':'neg'}">${retPct>=0?'+':''}${retPct.toFixed(1)}%</div></div>
+    <div class="stat-card"><div class="stat-label">ARS equiv.</div><div class="stat-val">${fmtShort(equiv)}</div></div>
+  `;
+
+  const cv = groups.cedears.reduce((s,h)=>s+amount(h)*(h.currency==='ARS'?1:USD_ARS),0);
+  const bv = groups.bonos.reduce((s,h)=>s+amount(h),0);
+  const ov = groups.ons.reduce((s,h)=>s+amount(h)*USD_ARS,0);
+  const tot = cv+bv+ov||1;
+  document.getElementById('alloc-bars').innerHTML = [
+    {label:'CEDEARs',val:cv,color:'#a78bfa'},
+    {label:'Bonos',  val:bv,color:'#60a5fa'},
+    {label:'ONs',    val:ov,color:'#4ade80'},
+  ].map(b=>`
+    <div class="alloc-row">
+      <span class="alloc-label">${b.label}</span>
+      <div class="alloc-bar-wrap"><div class="alloc-bar" style="width:${(b.val/tot*100).toFixed(1)}%;background:${b.color}"></div></div>
+      <span class="alloc-pct">${(b.val/tot*100).toFixed(0)}%</span>
+    </div>`).join('');
+
+  const sl = document.getElementById('last-sync-label');
+  sl.textContent = lastSync ? `Prices last synced ${lastSync}` : 'Prices not yet synced';
+}
+
+function renderGroup(key, elId) {
+  document.getElementById(elId).innerHTML = (groups[key]||[]).map(h => {
+    const amt = amount(h);
+    const ret = returnPct(h);
+    const trend = ret > 0.1 ? 'gain' : ret < -0.1 ? 'loss' : '';
+    const tc    = ret >= 0 ? 'pos' : 'neg';
+    const valStr = h.currency==='USD' ? fmtUSD(amt) : fmtFull(amt);
+    const badge  = h.currency==='USD' ? '<span class="currency-pill">USD</span>' : '';
+    const dot    = h.live ? '<span class="live-dot"></span>' : '<span class="manual-dot"></span>';
+    const pCount = (h.purchases||[]).length;
+    return `
+      <div class="holding-card ${trend}" onclick="openEditDrawer(${h.id})">
+        <div>
+          <div class="holding-ticker">${h.ticker}${badge}</div>
+          <div class="holding-name">${h.name}</div>
+          <div class="holding-meta">${dot} ${h.live?'live price':'manual'} · ${h.units.toLocaleString()} units${pCount?' · '+pCount+' purchase'+(pCount>1?'s':''):''}</div>
+          <div class="edit-hint">Tap to edit or log a purchase</div>
+        </div>
+        <div class="holding-right">
+          <div class="holding-amount">${valStr}</div>
+          <span class="return-badge ${tc}">${ret>=0?'+':''}${ret.toFixed(2)}%</span>
+        </div>
+      </div>`;
+  }).join('') || '<p style="font-size:13px;color:var(--text3);padding:8px 0 4px">No holdings. Tap + New to add one.</p>';
+}
+
+function renderAll() {
+  renderSummary();
+  renderGroup('cedears','group-cedears');
+  renderGroup('bonos','group-bonos');
+  renderGroup('ons','group-ons');
+}
+
+/* ═══════════════════════════════════════════
+   DRAWER — EDIT
+═══════════════════════════════════════════ */
+function groupOf(id) {
+  for (const k of ['cedears','bonos','ons']) if (groups[k].find(x=>x.id===id)) return k;
+}
+
+function openEditDrawer(id) {
+  const h = allItems().find(x=>x.id===id);
+  if (!h) return;
+  document.getElementById('drawer-title').innerHTML = `Edit <span class="drawer-ticker">${h.ticker}</span>`;
+
+  const pRows = (h.purchases||[]).map((p,i)=>`
+    <div class="purchase-row">
+      <div>
+        <div class="purchase-date">${p.date}</div>
+        <div class="purchase-detail">+${p.units} @ ${h.currency==='USD'?'U$S':'$'}${Number(p.price).toLocaleString()}</div>
+      </div>
+      <div style="display:flex;align-items:center">
+        <div class="purchase-val">${h.currency==='USD'?fmtUSD(p.units*p.price):fmtFull(p.units*p.price)}</div>
+        <button class="del-btn" onclick="deletePurchase(${id},${i})">✕</button>
+      </div>
+    </div>`).join('') || '<p style="font-size:12px;color:var(--text3);padding:6px 0">No purchases logged yet.</p>';
+
+  document.getElementById('drawer-content').innerHTML = `
+    <div class="form-group">
+      <label class="form-label">Name</label>
+      <input class="form-input" id="edit-name" value="${h.name}" style="font-family:Inter,sans-serif">
+    </div>
+    <div class="two-col form-group">
+      <div>
+        <label class="form-label">Units (nominales)</label>
+        <input type="number" class="form-input" id="edit-units" value="${h.units}" min="0">
+      </div>
+      <div>
+        <label class="form-label">Cost basis / unit (${h.currency})</label>
+        <input type="number" class="form-input" id="edit-cost" value="${h.costBasis}" min="0">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="edit-live" ${h.live?'checked':''} onchange="toggleLiveEdit(${id})"> Enable live price (Yahoo Finance)
+      </label>
+      <p id="live-note" style="font-size:11px;color:var(--text3);margin-top:4px">${h.live?'Price will update when you tap Sync Prices.':'Manual price used — enter current price below.'}</p>
+    </div>
+    <div id="manual-price-group" ${h.live?'style="display:none"':''}>
+      <div class="form-group">
+        <label class="form-label">Current price (${h.currency})</label>
+        <input type="number" class="form-input" id="edit-price" value="${h.price}" min="0">
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="purchase-log-title">Purchase history</div>
+    <div id="purchase-list">${pRows}</div>
+
+    <div style="background:var(--surface2);border-radius:var(--radius);padding:14px;margin-top:14px">
+      <p style="font-size:13px;font-weight:500;margin-bottom:12px">Log new purchase</p>
+      <div class="two-col" style="margin-bottom:10px">
+        <div>
+          <label class="form-label">Units bought</label>
+          <input type="number" class="form-input" id="new-units" placeholder="e.g. 5" min="0">
+        </div>
+        <div>
+          <label class="form-label">Price / unit (${h.currency})</label>
+          <input type="number" class="form-input" id="new-price" placeholder="${h.price}" min="0">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-input" id="new-date" value="${today()}" style="font-family:Inter,sans-serif;color-scheme:dark">
+      </div>
+      <button class="secondary-btn" style="margin-top:10px" onclick="logPurchase(${id})">+ Log purchase</button>
+    </div>
+
+    <button class="primary-btn" onclick="saveEdit(${id})">Save changes</button>
+    <button class="danger-btn" onclick="deleteHolding(${id})">Remove holding</button>
+  `;
+  showDrawer();
+}
+
+function toggleLiveEdit(id) {
+  const live = document.getElementById('edit-live').checked;
+  document.getElementById('live-note').textContent = live
+    ? 'Price will update when you tap Sync Prices.'
+    : 'Manual price used — enter current price below.';
+  document.getElementById('manual-price-group').style.display = live ? 'none' : '';
+}
+
+function saveEdit(id) {
+  const h = allItems().find(x=>x.id===id);
+  if (!h) return;
+  h.name      = document.getElementById('edit-name').value.trim() || h.name;
+  h.units     = parseFloat(document.getElementById('edit-units').value) || h.units;
+  h.costBasis = parseFloat(document.getElementById('edit-cost').value)  || h.costBasis;
+  h.live      = document.getElementById('edit-live').checked;
+  if (!h.live) h.price = parseFloat(document.getElementById('edit-price').value) || h.price;
+  save(); renderAll(); closeDrawer();
+  showToast('✓ Saved', 'ok');
+}
+
+function logPurchase(id) {
+  const h = allItems().find(x=>x.id===id);
+  const units = parseFloat(document.getElementById('new-units').value);
+  const price = parseFloat(document.getElementById('new-price').value);
+  const date  = document.getElementById('new-date').value || today();
+  if (!units||!price) { showToast('Enter units and price', 'err'); return; }
+  if (!h.purchases) h.purchases=[];
+  h.purchases.unshift({units, price, date});
+  h.units     += units;
+  h.costBasis  = (h.costBasis*(h.units-units) + price*units) / h.units; // weighted avg
+  if (!h.live) h.price = price; // update current price to latest purchase
+  save(); renderAll();
+  // refresh list in drawer
+  document.getElementById('new-units').value='';
+  document.getElementById('new-price').value='';
+  document.getElementById('edit-units').value = h.units;
+  document.getElementById('purchase-list').innerHTML = (h.purchases||[]).map((p,i)=>`
+    <div class="purchase-row">
+      <div>
+        <div class="purchase-date">${p.date}</div>
+        <div class="purchase-detail">+${p.units} @ ${h.currency==='USD'?'U$S':'$'}${Number(p.price).toLocaleString()}</div>
+      </div>
+      <div style="display:flex;align-items:center">
+        <div class="purchase-val">${h.currency==='USD'?fmtUSD(p.units*p.price):fmtFull(p.units*p.price)}</div>
+        <button class="del-btn" onclick="deletePurchase(${id},${i})">✕</button>
+      </div>
+    </div>`).join('');
+  showToast('✓ Purchase logged', 'ok');
+}
+
+function deletePurchase(id, idx) {
+  const h = allItems().find(x=>x.id===id);
+  if (!h||!h.purchases) return;
+  const p = h.purchases[idx];
+  h.units = Math.max(0, h.units - p.units);
+  h.purchases.splice(idx,1);
+  if (h.purchases.length) {
+    const cost = h.purchases.reduce((s,x)=>s+x.units*x.price,0);
+    const units= h.purchases.reduce((s,x)=>s+x.units,0);
+    h.costBasis = units ? cost/units : h.costBasis;
+  }
+  save(); renderAll(); openEditDrawer(id);
+}
+
+function deleteHolding(id) {
+  if (!confirm('Remove this holding?')) return;
+  for (const k of ['cedears','bonos','ons']) {
+    const i = groups[k].findIndex(x=>x.id===id);
+    if (i!==-1) { groups[k].splice(i,1); break; }
+  }
+  save(); renderAll(); closeDrawer();
+  showToast('Holding removed', 'ok');
+}
+
+/* ═══════════════════════════════════════════
+   DRAWER — ADD NEW
+═══════════════════════════════════════════ */
+let addGroup = null;
+
+function openAddDrawer(group) {
+  addGroup = group;
+  document.getElementById('drawer-title').textContent = 'Add new holding';
+  document.getElementById('drawer-content').innerHTML = `
+    <div class="two-col form-group">
+      <div>
+        <label class="form-label">Ticker symbol</label>
+        <input class="form-input" id="add-ticker" placeholder="e.g. AAPL" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+      </div>
+      <div>
+        <label class="form-label">Currency</label>
+        <select class="form-select" id="add-currency">
+          <option value="ARS" ${group!=='ons'?'selected':''}>ARS</option>
+          <option value="USD" ${group==='ons'?'selected':''}>USD</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Full name</label>
+      <input class="form-input" id="add-name" placeholder="e.g. Apple Inc." style="font-family:Inter,sans-serif">
+    </div>
+    <div class="form-group">
+      <label class="form-label" style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="add-live" onchange="toggleLiveAdd()"> Enable live price (Yahoo Finance)
+      </label>
+      <p style="font-size:11px;color:var(--text3);margin-top:3px">Works for US-listed stocks and ETFs (AAPL, SPY, etc.)</p>
+    </div>
+    <div id="add-live-lookup" style="display:none" class="form-group">
+      <label class="form-label">Look up current price</label>
+      <div class="lookup-row">
+        <input class="form-input" id="lookup-ticker-display" placeholder="Ticker" readonly>
+        <button class="lookup-btn" onclick="doLookup()">Fetch price</button>
+      </div>
+      <p class="price-result" id="lookup-result"></p>
+    </div>
+    <div class="two-col form-group" id="add-price-group">
+      <div>
+        <label class="form-label">Units (nominales)</label>
+        <input type="number" class="form-input" id="add-units" placeholder="0" min="0">
+      </div>
+      <div>
+        <label class="form-label">Cost basis / unit</label>
+        <input type="number" class="form-input" id="add-cost" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="form-group" id="add-manual-price-group">
+      <label class="form-label">Current price / unit</label>
+      <input type="number" class="form-input" id="add-current-price" placeholder="0" min="0">
+    </div>
+    <button class="primary-btn" onclick="addHolding()">Add holding</button>
+  `;
+  showDrawer();
+}
+
+function toggleLiveAdd() {
+  const live = document.getElementById('add-live').checked;
+  const ticker = document.getElementById('add-ticker').value.trim().toUpperCase();
+  document.getElementById('add-live-lookup').style.display = live ? '' : 'none';
+  document.getElementById('add-manual-price-group').style.display = live ? 'none' : '';
+  if (live && ticker) document.getElementById('lookup-ticker-display').value = ticker;
+}
+
+async function doLookup() {
+  const ticker = document.getElementById('add-ticker').value.trim().toUpperCase();
+  document.getElementById('lookup-ticker-display').value = ticker;
+  if (!ticker) { showToast('Enter a ticker first', 'err'); return; }
+  const p = await lookupPrice(ticker, 'lookup-result');
+  if (p && !document.getElementById('add-cost').value) {
+    document.getElementById('add-cost').value = p.toFixed(2);
+  }
+}
+
+function addHolding() {
+  const ticker  = document.getElementById('add-ticker').value.trim().toUpperCase();
+  const name    = document.getElementById('add-name').value.trim();
+  const currency= document.getElementById('add-currency').value;
+  const units   = parseFloat(document.getElementById('add-units').value)||0;
+  const cost    = parseFloat(document.getElementById('add-cost').value)||0;
+  const live    = document.getElementById('add-live').checked;
+  const manualPrice = live ? cost : (parseFloat(document.getElementById('add-current-price').value)||cost);
+  if (!ticker) { showToast('Enter a ticker symbol', 'err'); return; }
+  const id = Date.now();
+  groups[addGroup].push({ id, ticker, name:name||ticker, units, costBasis:cost, price:manualPrice, currency, live, purchases:[] });
+  save(); renderAll(); closeDrawer();
+  showToast(`✓ ${ticker} added`, 'ok');
+  if (live) showToast('Tap Sync to fetch live price', 'ok');
+}
+
+/* ═══════════════════════════════════════════
+   DRAWER HELPERS
+═══════════════════════════════════════════ */
+function showDrawer() {
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('drawer').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeDrawer() {
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('drawer').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+/* ═══════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════ */
+function showTab(name) {
+  const names = ['portfolio','goals','analyze','results'];
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', names[i]===name));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+/* ═══════════════════════════════════════════
+   GOALS CALCULATOR
+═══════════════════════════════════════════ */
+function updateYearsLabel() {
+  const y = parseInt(document.getElementById('goal-years').value);
+  document.getElementById('years-label').textContent = y+(y===1?' year':' years');
+}
+function updateRateLabel() {
+  document.getElementById('rate-label').textContent = parseFloat(document.getElementById('goal-rate').value).toFixed(1)+'%';
+}
+function calcGoal() {
+  try { _calcGoal(); } catch(e) {
+    document.getElementById('goal-result').innerHTML =
+      '<div style="font-size:13px;color:var(--red);padding:12px 0">Error calculating — try entering your goal amount again. ('+e.message+')</div>';
+  }
+}
+function _calcGoal() {
+  const goalUSD = parseFloat(document.getElementById('goal-amount').value)||0;
+  if (!goalUSD) { document.getElementById('goal-result').innerHTML=''; document.getElementById('goal-progress').innerHTML=''; return; }
+  const years = parseInt(document.getElementById('goal-years').value);
+  const rate  = parseFloat(document.getElementById('goal-rate').value)/100;
+  const freq  = parseInt(document.getElementById('goal-freq').value);
+  const freqLabel = freq===12?'month':freq===4?'quarter':'year';
+  const rpp = rate/freq, n = years*freq;
+  const items = allItems();
+  const curUSD = items.reduce((s,h)=>s+(h.currency==='USD'?amount(h):amount(h)/USD_ARS),0);
+  const fvCur  = curUSD * Math.pow(1+rate,years);
+  const gap    = goalUSD - fvCur;
+  let cpp = 0;
+  if (gap>0&&rpp>0) cpp = gap*rpp/(Math.pow(1+rpp,n)-1);
+  else if (gap>0) cpp = gap/n;
+  const covered = fvCur >= goalUSD;
+  const fmt = v => 'U$S '+Math.round(v).toLocaleString('en-US');
+  const pp = Math.min(curUSD/goalUSD*100,100);
+  const fp = Math.min(fvCur/goalUSD*100,100);
+  const contribRow = !covered
+    ? '<div class="goal-row"><span class="goal-row-label">Total contributions over '+years+' yr'+(years>1?'s':'')+'</span><span class="goal-row-val blue">'+fmt(cpp*n)+'</span></div>'
+    : '';
+  const gapClass = goalUSD > curUSD ? '' : 'green';
+  const gapText  = goalUSD > curUSD ? fmt(goalUSD-curUSD)+' to go' : 'Already there!';
+  document.getElementById('goal-result').innerHTML =
+    '<div class="goal-card highlight">' +
+      '<div class="goal-row"><span class="goal-row-label">'+(covered?'On track — projected value':'Contribution per '+freqLabel+' needed')+'</span><span class="goal-row-val accent">'+(covered?fmt(fvCur):fmt(cpp))+'</span></div>' +
+      contribRow +
+      '<div class="goal-row"><span class="goal-row-label">Portfolio grows to ('+years+' yr @ '+(rate*100).toFixed(1)+'%)</span><span class="goal-row-val green">'+fmt(fvCur)+'</span></div>' +
+    '</div>' +
+    '<div class="goal-card">' +
+      '<div class="goal-row"><span class="goal-row-label">Current portfolio (USD equiv.)</span><span class="goal-row-val">'+fmt(curUSD)+'</span></div>' +
+      '<div class="goal-row"><span class="goal-row-label">Target</span><span class="goal-row-val">'+fmt(goalUSD)+'</span></div>' +
+      '<div class="goal-row"><span class="goal-row-label">Gap today</span><span class="goal-row-val '+gapClass+'">'+gapText+'</span></div>' +
+    '</div>';
+  document.getElementById('goal-progress').innerHTML =
+    '<div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Progress toward goal</div>' +
+    '<div style="font-size:12px;color:var(--text2);margin-bottom:4px">Current portfolio</div>' +
+    '<div class="progress-wrap"><div class="progress-bar" style="width:'+pp.toFixed(1)+'%"></div></div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:10px"><span>'+fmt(curUSD)+'</span><span>'+pp.toFixed(0)+'% of goal</span></div>' +
+    '<div style="font-size:12px;color:var(--text2);margin-bottom:4px">Projected in '+years+' yr'+(years>1?'s':'')+'</div>' +
+    '<div class="progress-wrap"><div class="progress-bar" style="width:'+fp.toFixed(1)+'%"></div></div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3)"><span>'+fmt(fvCur)+'</span><span>'+fp.toFixed(0)+'% of goal</span></div>';
+}
+
+/* ═══════════════════════════════════════════
+   AI ANALYSIS
+═══════════════════════════════════════════ */
+async function analyze() {
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled=true; btn.textContent='Analyzing…';
+  showTab('results');
+  const out = document.getElementById('output');
+  out.innerHTML=`<div class="thinking"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>Searching market data…</span></div>`;
+  const risk    = document.getElementById('risk').value;
+  const horizon = document.getElementById('horizon').value;
+  const goals   = document.getElementById('goals').value.trim();
+  const items   = allItems();
+  const arsTotal= items.filter(h=>h.currency==='ARS').reduce((s,h)=>s+amount(h),0);
+  const usdTotal= items.filter(h=>h.currency==='USD').reduce((s,h)=>s+amount(h),0);
+  const list    = items.map(h=>`- [${h.live?'live':'manual'}] ${h.ticker} (${h.name}): ${h.currency==='USD'?'USD $'+amount(h).toFixed(2):'ARS $'+amount(h).toLocaleString('es-AR',{maximumFractionDigits:0})} | ${h.units} units | return: ${returnPct(h).toFixed(2)}%`).join('\n');
+  const prompt=`You are a professional investment analyst specializing in Argentine capital markets. Analyze this portfolio.
+
+PORTFOLIO:
+${list}
+
+Total ARS: $${arsTotal.toLocaleString('es-AR',{maximumFractionDigits:0})}
+Total USD: $${usdTotal.toFixed(2)}
+
+CONTEXT:
+- CEDEARs trade in ARS but track USD assets — ARS returns are distorted by FX movements
+- TX26 is a CER-adjusted inflation-linked bond maturing Nov 2026
+- BF40O is a USD corporate note (ON) from BBVA Argentina maturing Aug 2027
+- SPY's large negative ARS return is a CEDEAR FX ratio distortion, not a USD loss
+- Investor profile: risk=${risk}, horizon=${horizon}
+- ${goals}
+
+Search for: Argentine inflation rate 2025-2026, ARS/USD exchange rate trends, TX26 BONCER performance, CEDEAR market conditions.
+
+Provide:
+1. PORTFOLIO OVERVIEW — allocation by class and currency
+2. UNDERSTANDING YOUR RETURNS — explain FX distortions on SPY/TX26
+3. CURRENCY & INFLATION PROTECTION — how well protected is this portfolio
+4. MARKET CONTEXT — current conditions (use web search)
+5. STRENGTHS & RISKS
+6. RECOMMENDATIONS — specific actionable advice for an Argentine CEDEAR investor
+7. WATCHLIST — 4-5 instruments to research
+
+Plain text only, no markdown symbols.`;
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,tools:[{type:"web_search_20250305",name:"web_search"}],messages:[{role:"user",content:prompt}]})});
+    const data = await res.json();
+    const text = data.content.map(i=>i.type==='text'?i.text:'').filter(Boolean).join('\n');
+    out.innerHTML=`<div class="output-text">${text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`;
+  } catch(e) {
+    out.innerHTML=`<div class="output-empty"><div class="icon">⚠️</div>Something went wrong. Check your connection and try again.</div>`;
+  }
+  btn.disabled=false; btn.textContent='✦ Analyze my portfolio';
+}
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+let toastTimer;
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type?' '+type:'');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.classList.remove('show'); }, 2200);
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+renderAll();
+updateYearsLabel();
+updateRateLabel();
+</script>
+</body>
+</html>
